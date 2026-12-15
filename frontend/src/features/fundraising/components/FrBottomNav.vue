@@ -24,6 +24,7 @@ const items = computed(() => [
     <button
       v-for="it in items"
       :key="it.k"
+      :data-testid="`nav-${it.k}`"
       :style="{ flex: 1, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', padding: '2px 0' }"
       @click="it.k === 'more' ? emit('more') : emit('nav', it.k)"
     >

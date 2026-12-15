@@ -1,7 +1,8 @@
 ---
 import { LOCALES, type Locale } from '../../i18n/config'
-import { useT } from '../../i18n/ui'
+import { useT, withOverrides } from '../../i18n/ui'
 import { fetchSite } from '../../lib/cms'
+import { galleryImages } from '../../lib/types'
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import Hero from '../../components/sections/Hero.astro'
 import About from '../../components/sections/About.astro'
@@ -22,8 +23,9 @@ export function getStaticPaths() {
 }
 
 const lang = Astro.params.lang as Locale
-const t = useT(lang)
 const site = await fetchSite(lang) // build-time fetch → baked into static HTML
+// Built-in UI strings, with admin-edited section headings (CMS `texts`) taking precedence.
+const t = withOverrides(useT(lang), site.texts)
 
 const { child, foundation: fo } = site
 
@@ -79,7 +81,7 @@ const donateStrings = {
 
 <BaseLayout locale={lang} title={title} description={description} image={child.heroImageUrl} jsonLd={ngoJsonLd} {t} {site}>
   <Hero {site} {t} />
-  {show('about') && <About {site} {t} />}
+  {show('about') && <About {site} {t} locale={lang} />}
   {show('budget') && <Budget {site} {t} />}
   {show('progress') && <Progress {site} {t} locale={lang} />}
   {show('expenses') && <Expenses {site} {t} />}
@@ -87,7 +89,7 @@ const donateStrings = {
   {show('testimonials') && site.testimonials.length > 0 && <Testimonials {site} {t} />}
   {show('foundation') && <Foundation {site} {t} />}
   {showCommunity && <Community {site} {t} showPartners={show('partners')} showFaq={show('faq')} />}
-  {show('gallery') && site.gallery.length > 0 && <Gallery {site} {t} />}
+  {show('gallery') && galleryImages(site).length > 0 && <Gallery {site} {t} />}
 
   <!-- Sticky donate bar: chrome → hydrate when idle. -->
   <div class="donate-bar">

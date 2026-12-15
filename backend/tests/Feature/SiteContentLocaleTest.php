@@ -21,7 +21,7 @@ class SiteContentLocaleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('budget.items.0.name', 'NDT-Bobath physiotherapy')
             ->assertJsonPath('faq.0.q', "How do I know this isn't a scam?")
-            ->assertJsonPath('child.heroTitle', 'Adaś, age 5. Fighting for every movement.');
+            ->assertJsonPath('child.heroTitle', 'Adaś, {age}. Fighting for every movement.');
     }
 
     public function test_returns_polish_content_when_lang_pl(): void
@@ -30,7 +30,7 @@ class SiteContentLocaleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('budget.items.0.name', 'Fizjoterapia NDT-Bobath')
             ->assertJsonPath('faq.0.q', 'Skąd mam wiedzieć, że to nie scam?')
-            ->assertJsonPath('child.heroTitle', 'Adaś, 5 lat. Walczymy o każdy ruch.');
+            ->assertJsonPath('child.heroTitle', 'Adaś, {age}. Walczymy o każdy ruch.');
     }
 
     public function test_unsupported_locale_falls_back_to_default(): void
@@ -38,7 +38,7 @@ class SiteContentLocaleTest extends TestCase
         // ?lang=de is ignored by SetLocale → app default locale (en) is used.
         $this->getJson('/api/cms/site?lang=de')
             ->assertOk()
-            ->assertJsonPath('child.heroTitle', 'Adaś, age 5. Fighting for every movement.');
+            ->assertJsonPath('child.heroTitle', 'Adaś, {age}. Fighting for every movement.');
     }
 
     public function test_payload_has_expected_shape(): void

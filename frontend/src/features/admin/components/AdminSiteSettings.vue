@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminFormModal from './AdminFormModal.vue'
 import { useSiteSettings, useUpdateSiteSettings } from '../useCmsApi'
-import type { LayoutId } from '@/features/fundraising/types'
+import type { LayoutId, SiteOption } from '@/features/fundraising/types'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -15,6 +15,7 @@ const { mutateAsync, isPending } = useUpdateSiteSettings()
 // Local, editable copy — committed only on Save.
 const layout = ref<LayoutId>('classic')
 const hidden = ref<Set<string>>(new Set())
+const options = ref<Partial<Record<SiteOption, boolean>>>({})
 
 // Seed (or re-seed) when the panel opens or fresh server data arrives.
 watch(
@@ -23,10 +24,15 @@ watch(
     if (props.open && data.value) {
       layout.value = data.value.layout
       hidden.value = new Set(data.value.hiddenSections)
+      options.value = { ...data.value.options }
     }
   },
   { immediate: true },
 )
+
+function toggleOption(key: SiteOption) {
+  options.value = { ...options.value, [key]: !options.value[key] }
+}
 
 function toggleSection(key: string) {
   const next = new Set(hidden.value)
@@ -36,7 +42,11 @@ function toggleSection(key: string) {
 }
 
 async function save() {
-  await mutateAsync({ layout: layout.value, hiddenSections: [...hidden.value] })
+  await mutateAsync({
+    layout: layout.value,
+    hiddenSections: [...hidden.value],
+    options: options.value,
+  })
   emit('close')
 }
 </script>
@@ -73,6 +83,26 @@ async function save() {
             <span class="block text-xs text-gray-500">{{ t(`d.switcher.${id}Blurb`) }}</span>
           </span>
         </button>
+      </div>
+
+      <!-- Opt-in donation prompts (Astro site); the sticky donate bar is always on -->
+      <p class="text-xs font-bold text-gray-500 mb-1 uppercase tracking-wide">{{ t('admin.settings.optionsLabel') }}</p>
+      <p class="text-xs text-gray-400 mb-2">{{ t('admin.settings.optionsHint') }}</p>
+      <div class="flex flex-col gap-1.5 mb-6">
+        <label
+          v-for="key in (data?.availableOptions ?? [])"
+          :key="key"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50"
+        >
+          <input
+            type="checkbox"
+            :data-testid="`settings-option-${key}`"
+            class="w-4 h-4 accent-emerald-600"
+            :checked="options[key] === true"
+            @change="toggleOption(key)"
+          />
+          <span class="flex-1 text-sm font-semibold text-gray-800">{{ t(`admin.settings.options.${key}`) }}</span>
+        </label>
       </div>
 
       <!-- Public section visibility (Astro site) -->

@@ -1,5 +1,5 @@
 ---
-import type { SiteContent } from '../../lib/types'
+import { siteOption, type SiteContent } from '../../lib/types'
 import type { Translator } from '../../i18n/ui'
 import DonateTrigger from '../islands/DonateTrigger.vue'
 import CmsImage from '../CmsImage.astro'
@@ -7,6 +7,9 @@ import CmsImage from '../CmsImage.astro'
 interface Props { site: SiteContent; t: Translator }
 const { site, t } = Astro.props
 const { child } = site
+// Opt-in via admin settings — by default the hero tells the story, not asks for money.
+const showDonate = siteOption(site, 'heroDonateButton')
+const showMethods = siteOption(site, 'heroPaymentMethods')
 ---
 
 <section class="hero">
@@ -18,8 +21,10 @@ const { child } = site
   <p class="subtitle">{child.heroSubtitle}</p>
 
   <!-- Above-the-fold primary action → hydrate immediately. -->
-  <DonateTrigger client:load label={child.ctaLabel} variant="primary" freq="monthly" />
-  <p class="methods">{t('hero.paymentMethods')}</p>
+  {showDonate && (
+    <DonateTrigger client:load label={child.ctaLabel} variant="primary" freq="monthly" />
+  )}
+  {showMethods && <p class="methods" data-cta="hero-methods">{t('hero.paymentMethods')}</p>}
 
   <p class="trust">🛡 {t('trust.title')}</p>
 </section>

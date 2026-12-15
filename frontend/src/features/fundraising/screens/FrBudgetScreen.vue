@@ -6,7 +6,10 @@ import FrCard from '../components/FrCard.vue'
 import FrIcon from '../components/FrIcon.vue'
 import InlineText from '@/features/admin/components/InlineText.vue'
 import InlineNumber from '@/features/admin/components/InlineNumber.vue'
-import { useUpdateBudgetItem } from '@/features/admin/useCmsApi'
+import AdminDelete from '@/features/admin/components/AdminDelete.vue'
+import AdminCostTypeSelect from '@/features/admin/components/AdminCostTypeSelect.vue'
+import AdminBudgetItemAdd from '@/features/admin/components/AdminBudgetItemAdd.vue'
+import { useUpdateBudgetItem, useDeleteBudgetItem } from '@/features/admin/useCmsApi'
 import { theme, data as staticData, zl } from '../data'
 import type { SiteContent } from '../types'
 
@@ -31,6 +34,7 @@ const hundredItems = computed(() => [
 ] as const)
 
 const { mutate: updateBudgetItem } = useUpdateBudgetItem()
+const { mutate: deleteBudgetItem } = useDeleteBudgetItem()
 </script>
 
 <template>
@@ -61,7 +65,7 @@ const { mutate: updateBudgetItem } = useUpdateBudgetItem()
 
     <!-- Items -->
     <div style="padding: 16px 18px 0; display: flex; flex-direction: column; gap: 10px;">
-      <FrCard v-for="it in budget.items" :key="it.id" :pad="14">
+      <FrCard v-for="it in budget.items" :key="it.id" :pad="14" data-testid="budget-row">
         <div :style="{ display: 'flex', gap: '12px', alignItems: 'flex-start' }">
           <div :style="{ width: '44px', height: '44px', borderRadius: '12px', background: c.primarySoft, display: 'grid', placeItems: 'center', flexShrink: 0 }">
             <FrIcon :name="it.icon" :size="24" :color="c.primary" :stroke-width="1.8" />
@@ -81,7 +85,15 @@ const { mutate: updateBudgetItem } = useUpdateBudgetItem()
                 :style="{ fontWeight: 800, color: c.ink, fontSize: '15px' }"
               >{{ zl(it.cost) }}</InlineNumber>
             </div>
-            <div :style="{ color: c.inkSoft, fontSize: '12px' }">{{ it.freq }} · {{ t('budget.perMonth') }}</div>
+            <div :style="{ color: c.inkSoft, fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }">
+              <span>{{ it.freq }} · {{ t(`budget.units.${it.costType ?? 'monthly'}`) }}</span>
+              <AdminCostTypeSelect
+                :value="it.costType ?? 'monthly'"
+                :testid="`budget-type-${it.dbId}`"
+                @save="updateBudgetItem({ id: it.dbId, cost_type: $event })"
+              />
+              <AdminDelete :label="t('admin.del.budgetItem')" @click="deleteBudgetItem(it.dbId)" />
+            </div>
             <InlineText
               tag="div"
               :value="it.note"
@@ -95,6 +107,7 @@ const { mutate: updateBudgetItem } = useUpdateBudgetItem()
           </div>
         </div>
       </FrCard>
+      <AdminBudgetItemAdd />
     </div>
 
     <!-- 100 zł card -->

@@ -17,6 +17,7 @@ class SettingsController extends Controller
             ...SiteSettings::current(),
             'availableLayouts' => SiteSettings::LAYOUTS,
             'availableSections' => SiteSettings::SECTIONS,
+            'availableOptions' => array_keys(SiteSettings::OPTIONS),
         ]);
     }
 
@@ -26,7 +27,14 @@ class SettingsController extends Controller
             'layout' => ['sometimes', 'string', Rule::in(SiteSettings::LAYOUTS)],
             'hiddenSections' => ['sometimes', 'array'],
             'hiddenSections.*' => ['string', Rule::in(SiteSettings::SECTIONS)],
+            // `array:keys` rejects any key that isn't a known option.
+            'options' => ['sometimes', 'array:'.implode(',', array_keys(SiteSettings::OPTIONS))],
+            'options.*' => ['boolean:strict'],
         ]);
+
+        if (array_key_exists('options', $data)) {
+            SiteSettings::updateOptions($data['options']);
+        }
 
         if (array_key_exists('layout', $data)) {
             SiteConfig::set('layout', $data['layout']);

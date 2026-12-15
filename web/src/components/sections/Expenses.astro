@@ -1,11 +1,13 @@
 ---
-import type { SiteContent } from '../../lib/types'
+import { siteOption, type SiteContent } from '../../lib/types'
 import type { Translator } from '../../i18n/ui'
 import { zl } from '../../i18n/config'
 
 interface Props { site: SiteContent; t: Translator }
 const { site, t } = Astro.props
-const { expenses, yearSummary } = site
+const { expenses } = site
+// "Received / spent / left" is opt-in: showing how much was raised can put donors off.
+const yearSummary = siteOption(site, 'expensesSummary') ? site.yearSummary : null
 ---
 
 <section class="sec" id="expenses">
@@ -14,7 +16,7 @@ const { expenses, yearSummary } = site
   <p class="sub">{t('expenses.subtitle')}</p>
 
   {yearSummary && (
-    <div class="summary">
+    <div class="summary" data-expenses-summary>
       <div><span class="s-cap">{t('expenses.received')}</span><span class="s-val">{zl(yearSummary.in)}</span></div>
       <div><span class="s-cap">{t('expenses.spent')}</span><span class="s-val">{zl(yearSummary.out)}</span></div>
       <div><span class="s-cap">{t('expenses.left')}</span><span class="s-val">{zl(yearSummary.left)}</span></div>

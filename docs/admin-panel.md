@@ -46,10 +46,10 @@ All mutations go through `src/features/admin/useCmsApi.ts`. Each write invalidat
 
 | Domain | Operations | Endpoints |
 | --- | --- | --- |
-| Beneficiary (child) | update | `PATCH /admin/beneficiary` |
+| Beneficiary (child) | update (incl. `story`, `birth_date`) | `PATCH /admin/beneficiary` |
 | Foundation | update | `PATCH /admin/foundation` |
-| Progress posts | create / update / delete | `POST,PUT,DELETE /admin/progress[/{id}]` |
-| Budget items | update | `PATCH /admin/budget-items/{id}` |
+| Progress posts | create / update / delete; photos (`media_ids`, ordered) + YouTube `video_url` | `POST,PUT,DELETE /admin/progress[/{id}]` |
+| Budget items | create / update / delete; `cost_type` monthly / yearly / one_off | `POST,PATCH,DELETE /admin/budget-items[/{id}]` |
 | Milestones | create / update / delete | `POST,PUT,DELETE /admin/milestones[/{id}]` |
 | Expenses | create / update / delete | `POST,PUT,DELETE /admin/expenses[/{id}]` |
 | FAQ | create / update / delete | `POST,PUT,DELETE /admin/faq[/{id}]` |
@@ -57,6 +57,7 @@ All mutations go through `src/features/admin/useCmsApi.ts`. Each write invalidat
 | Testimonials | update | `PUT /admin/testimonials/{id}` |
 | Gallery | create / delete | `POST,DELETE /admin/gallery[/{id}]` |
 | Media | upload | `POST /admin/media` |
+| Section texts | override kicker / title / subtitle per locale | `GET,PUT /admin/texts` |
 
 ## Site settings
 
@@ -64,6 +65,18 @@ All mutations go through `src/features/admin/useCmsApi.ts`. Each write invalidat
 
 - **Active desktop layout** — one of `classic | editorial | dashboard` (`LayoutId`).
   Admin-controlled; public visitors no longer switch it themselves.
+- **Page elements** — boolean `options`: hero "Donate" button, hero payment-methods
+  line, budget "Fund" buttons (all off by default; the sticky bottom donate bar is
+  always shown), budget totals card (`budgetSummary`, on) and the expenses
+  received / spent / left figures (`expensesSummary`, off). Partial updates merge with
+  the stored options; unknown keys are rejected.
+
+## Section texts
+
+`AdminSectionTexts.vue` (toolbar "T" button) → `GET/PUT /admin/texts`. Whitelisted
+heading keys (`SiteTexts::KEYS`, e.g. `budget.title`) can be overridden per locale; an
+empty field clears the override and the public site falls back to its i18n string.
+Story and hero texts support `{name}` / `{age}` placeholders, filled by the Astro site.
 - **Public section visibility** — checkboxes per section; hidden sections are omitted
   from the Astro public build (the SPA preview still renders everything). Changes are
   staged locally and committed on **Save**.
@@ -84,8 +97,10 @@ All mutations go through `src/features/admin/useCmsApi.ts`. Each write invalidat
 
 ## Test coverage status
 
-- **Unit (Vitest):** auth-guard routing, i18n, lang switcher, API client, site config.
+- **Unit (Vitest):** auth-guard routing, i18n, lang switcher, API client, site config,
+  site settings options, section texts editor.
 - **E2e (Playwright, `frontend/e2e/`):** auth gate, inline-edit persistence, site
-  settings (layout + section visibility), and FAQ CRUD. Runs in CI (`frontend-e2e`
+  settings (layout, section visibility, page-element options), FAQ CRUD, budget CRUD,
+  section texts, diary multimedia. Runs in CI (`frontend-e2e`
   job, against a seeded backend) and locally — see `frontend/e2e/README.md`. Plan in
   `docs/admin-panel-e2e-plan.md`.

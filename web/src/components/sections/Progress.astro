@@ -24,6 +24,14 @@ const { site, t, locale } = Astro.props
             <a href={`/${locale}/progress/${p.id}`}>{p.title}</a>
           </h3>
           <p class="post-text">{p.body}</p>
+          {((p.photos?.length ?? 0) > 0 || p.videoId) && (
+            <a class="post-media" href={`/${locale}/progress/${p.id}`}>
+              {[
+                (p.photos?.length ?? 0) > 0 && t('progress.photos', { count: p.photos!.length }),
+                p.videoId && t('progress.video'),
+              ].filter(Boolean).join(' · ')} →
+            </a>
+          )}
           {p.amount != null && <p class="post-amount">{zl(p.amount)}</p>}
         </div>
       </article>
@@ -47,4 +55,5 @@ const { site, t, locale } = Astro.props
   .post-title a { text-decoration: none; }
   .post-text { margin: 0; font-size: 14px; line-height: 1.55; color: var(--color-fr-ink-soft); }
   .post-amount { margin: 10px 0 0; font-weight: 800; font-size: 14px; color: var(--color-fr-primary); }
+.post-media { display: inline-block; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--color-fr-primary); text-decoration: none; }
 </style>

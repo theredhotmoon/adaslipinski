@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/lib/api'
-import type { LayoutId } from '@/features/fundraising/types'
+import type { CostType, LayoutId, SiteOption } from '@/features/fundraising/types'
 
 const QK = ['cms-site']
 
@@ -16,8 +16,16 @@ function useInvalidating<T>(fn: (data: T) => Promise<unknown>) {
 export interface AdminSettings {
   layout: LayoutId
   hiddenSections: string[]
+  options: Record<SiteOption, boolean>
   availableLayouts: LayoutId[]
   availableSections: string[]
+  availableOptions: SiteOption[]
+}
+
+export interface AdminSettingsUpdate {
+  layout?: LayoutId
+  hiddenSections?: string[]
+  options?: Partial<Record<SiteOption, boolean>>
 }
 
 export const useSiteSettings = () =>
@@ -29,11 +37,39 @@ export const useSiteSettings = () =>
 export const useUpdateSiteSettings = () => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: { layout?: LayoutId; hiddenSections?: string[] }) =>
+    mutationFn: (data: AdminSettingsUpdate) =>
       api.put('/admin/settings', data).then((r) => r.data),
     onSuccess: () => {
       // Refresh both the admin panel's view and the live site content.
       qc.invalidateQueries({ queryKey: ['admin-settings'] })
+      qc.invalidateQueries({ queryKey: QK })
+    },
+  })
+}
+
+// ── Section texts (heading overrides for the public site) ────────────────────
+export type TextLocale = 'pl' | 'en'
+export type TextValues = Record<string, Partial<Record<TextLocale, string>>>
+
+export interface AdminTexts {
+  keys: string[]
+  values: TextValues
+}
+
+export const useAdminTexts = () =>
+  useQuery({
+    queryKey: ['admin-texts'],
+    queryFn: () => api.get<AdminTexts>('/admin/texts').then((r) => r.data),
+  })
+
+export const useUpdateAdminTexts = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    // An empty string clears that locale's override (back to the built-in text).
+    mutationFn: (values: TextValues) =>
+      api.put<AdminTexts>('/admin/texts', { values }).then((r) => r.data),
+    onSuccess: (data) => {
+      qc.setQueryData(['admin-texts'], data)
       qc.invalidateQueries({ queryKey: QK })
     },
   })
@@ -57,9 +93,24 @@ export const useUploadMedia = () =>
   })
 
 // ── Beneficiary ───────────────────────────────────────────────────────────────
-export const useUpdateBeneficiary = () =>
-  useInvalidating((data: Record<string, unknown>) =>
-    api.patch('/admin/beneficiary', data))
+export const useUpdateBeneficiary = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Record<string, unknown>) => api.patch('/admin/beneficiary', data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QK })
+      qc.invalidateQueries({ queryKey: ['admin-beneficiary'] })
+    },
+  })
+}
+
+/** Admin-only beneficiary fields that aren't public (e.g. the exact birth date). */
+export const useAdminBeneficiary = () =>
+  useQuery({
+    queryKey: ['admin-beneficiary'],
+    queryFn: () =>
+      api.get<{ birth_date: string | null }>('/admin/beneficiary').then((r) => r.data),
+  })
 
 // ── Foundation ────────────────────────────────────────────────────────────────
 export const useUpdateFoundation = () =>
@@ -83,6 +134,22 @@ export const useDeleteProgress = () =>
 export const useUpdateBudgetItem = () =>
   useInvalidating(({ id, ...data }: { id: number } & Record<string, unknown>) =>
     api.patch(`/admin/budget-items/${id}`, data))
+
+export interface NewBudgetItem {
+  name: string
+  cost_pln: number
+  cost_type: CostType
+  frequency?: string
+  note?: string
+}
+
+export const useCreateBudgetItem = () =>
+  useInvalidating((data: NewBudgetItem) =>
+    api.post('/admin/budget-items', data))
+
+export const useDeleteBudgetItem = () =>
+  useInvalidating((id: number) =>
+    api.delete(`/admin/budget-items/${id}`))
 
 // ── Milestones ────────────────────────────────────────────────────────────────
 export const useUpdateMilestone = () =>

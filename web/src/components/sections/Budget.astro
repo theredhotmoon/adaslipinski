@@ -1,12 +1,17 @@
 ---
-import type { SiteContent } from '../../lib/types'
+import { groupBudgetItems, siteOption, type SiteContent } from '../../lib/types'
 import type { Translator } from '../../i18n/ui'
 import { zl } from '../../i18n/config'
 import DonateTrigger from '../islands/DonateTrigger.vue'
 
 interface Props { site: SiteContent; t: Translator }
 const { site, t } = Astro.props
-const { budget } = site
+const showFund = siteOption(site, 'budgetFundButtons')
+const showSummary = siteOption(site, 'budgetSummary')
+
+// Real costs, grouped by how they recur: monthly therapies, yearly costs
+// (camps, injections) and one-off purchases (equipment, orthoses).
+const groups = groupBudgetItems(site.budget.items)
 ---
 
 <section class="sec" id="budget">
@@ -14,33 +19,46 @@ const { budget } = site
   <h2 class="h2">{t('budget.title')}</h2>
   <p class="sub">{t('budget.subtitle')}</p>
 
-  <div class="totals">
-    <div><span class="big">{zl(budget.total)}</span><span class="cap">{t('common.monthlyCost')}</span></div>
-    <div class="gap">{t('common.gapMissing', { amount: zl(budget.gap) })}</div>
-  </div>
+  {showSummary && groups.length > 0 && (
+    <dl class="totals" data-budget-summary>
+      {groups.map((g) => (
+        <div class="total">
+          <dt class="cap">{t(`budget.groups.${g.type}`)}</dt>
+          <dd class="big">{zl(g.total)}<span class="unit">{t(`budget.units.${g.type}`)}</span></dd>
+        </div>
+      ))}
+    </dl>
+  )}
 
-  <ul class="items">
-    {budget.items.map((it) => (
-      <li class="item">
-        <div class="item-main">
-          <p class="item-name">{it.name}</p>
-          <p class="item-note">{it.note}</p>
-          <p class="item-freq">{it.freq}</p>
-        </div>
-        <div class="item-right">
-          <span class="item-cost">{zl(it.cost)}</span>
-          <DonateTrigger
-            client:visible
-            label={t('budget.fund')}
-            variant="soft"
-            amount={it.cost}
-            item={it.name}
-            freq="monthly"
-          />
-        </div>
-      </li>
-    ))}
-  </ul>
+  {groups.map((g) => (
+    <div class="group" data-cost-type={g.type}>
+      <h3 class="group-title">{t(`budget.groups.${g.type}`)}</h3>
+      <ul class="items">
+        {g.items.map((it) => (
+          <li class="item">
+            <div class="item-main">
+              <p class="item-name">{it.name}</p>
+              {it.note && <p class="item-note">{it.note}</p>}
+              {it.freq && <p class="item-freq">{it.freq}</p>}
+            </div>
+            <div class="item-right">
+              <span class="item-cost">{zl(it.cost)}<span class="unit">{t(`budget.units.${g.type}`)}</span></span>
+              {showFund && (
+                <DonateTrigger
+                  client:visible
+                  label={t('budget.fund')}
+                  variant="soft"
+                  amount={it.cost}
+                  item={it.name}
+                  freq={g.type === 'monthly' ? 'monthly' : 'once'}
+                />
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
 </section>
 
 <style>
@@ -48,10 +66,13 @@ const { budget } = site
   .kicker { margin: 0 0 6px; font-size: 12.5px; font-weight: 800; color: var(--color-fr-primary); text-transform: uppercase; letter-spacing: 0.04em; }
   .h2 { margin: 0 0 6px; font-size: 23px; font-weight: 800; color: var(--color-fr-ink); }
   .sub { margin: 0 0 16px; font-size: 14px; color: var(--color-fr-ink-soft); line-height: 1.5; }
-  .totals { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; background: var(--color-fr-primary-soft); border-radius: 18px; margin-bottom: 16px; }
-  .big { display: block; font-size: 22px; font-weight: 800; color: var(--color-fr-ink); }
-  .cap { font-size: 12px; color: var(--color-fr-ink-soft); }
-  .gap { font-size: 13px; font-weight: 700; color: var(--color-fr-primary); text-align: right; }
+  .totals { display: grid; gap: 10px; margin: 0 0 18px; padding: 16px; background: var(--color-fr-primary-soft); border-radius: 18px; }
+  .total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .cap { font-size: 13px; color: var(--color-fr-ink-soft); }
+  .big { margin: 0; font-size: 18px; font-weight: 800; color: var(--color-fr-ink); white-space: nowrap; }
+  .unit { margin-left: 3px; font-size: 12px; font-weight: 600; color: var(--color-fr-ink-soft); }
+  .group { margin-bottom: 18px; }
+  .group-title { margin: 0 0 10px; font-size: 14px; font-weight: 800; color: var(--color-fr-ink); }
   .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .item { display: flex; gap: 12px; padding: 14px; background: var(--color-fr-surface); border: 1px solid var(--color-fr-line); border-radius: 18px; }
   .item-main { flex: 1; }

@@ -37,3 +37,12 @@ export function useT(locale: Locale) {
 }
 
 export type Translator = ReturnType<typeof useT>
+
+/**
+ * Wrap a translator so admin-edited section headings (CMS `texts`, already localized)
+ * win over the built-in strings. Overrides support the same `{var}` interpolation.
+ */
+export function withOverrides(t: Translator, texts: Record<string, string> | undefined): Translator {
+  if (!texts || Object.keys(texts).length === 0) return t
+  return (key, vars) => (key in texts ? interpolate(texts[key], vars) : t(key, vars))
+}

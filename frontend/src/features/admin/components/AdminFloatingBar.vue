@@ -2,9 +2,10 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { LogOut, Pencil, Settings } from 'lucide-vue-next'
+import { LogOut, Pencil, Settings, Type } from 'lucide-vue-next'
 import { useAuthStore } from '@/features/auth/store'
 import AdminSiteSettings from './AdminSiteSettings.vue'
+import AdminSectionTexts from './AdminSectionTexts.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -12,6 +13,8 @@ const { t } = useI18n()
 
 // Site Settings panel
 const showSettings = ref(false)
+// Section headings editor
+const showTexts = ref(false)
 
 function logout() {
   auth.logout()
@@ -41,6 +44,14 @@ function logout() {
         <Settings :size="13" />
       </button>
       <button
+        @click="showTexts = true"
+        data-testid="admin-texts-btn"
+        class="opacity-70 hover:opacity-100 transition-opacity"
+        :title="t('admin.texts.title')"
+      >
+        <Type :size="13" />
+      </button>
+      <button
         @click="logout"
         data-testid="admin-logout"
         class="opacity-70 hover:opacity-100 transition-opacity"
@@ -54,4 +65,6 @@ function logout() {
 
   <!-- Site Settings panel -->
   <AdminSiteSettings v-if="auth.isAuthenticated" :open="showSettings" @close="showSettings = false" />
+  <!-- Section headings editor -->
+  <AdminSectionTexts v-if="auth.isAuthenticated" :open="showTexts" @close="showTexts = false" />
 </template>

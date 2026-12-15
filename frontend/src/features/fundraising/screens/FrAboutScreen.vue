@@ -13,7 +13,7 @@ import AdminDelete from '@/features/admin/components/AdminDelete.vue'
 import AdminFormModal from '@/features/admin/components/AdminFormModal.vue'
 import AdminImageUpload from '@/features/admin/components/AdminImageUpload.vue'
 import {
-  useUpdateBeneficiary,
+  useUpdateBeneficiary, useAdminBeneficiary,
   useUpdateMilestone, useCreateMilestone, useDeleteMilestone,
   useUpdateTestimonial, useCreateGalleryImage, useDeleteGalleryImage,
 } from '@/features/admin/useCmsApi'
@@ -36,6 +36,23 @@ const testimonial = computed(() => siteData?.value?.testimonials?.[0])
 const gallery = computed(() => siteData?.value?.gallery ?? [])
 
 const { mutate: patchBeneficiary } = useUpdateBeneficiary()
+// The birth date isn't in the public payload — read it from the admin endpoint.
+const { data: adminChild } = useAdminBeneficiary()
+const birthDate = computed(() => adminChild.value?.birth_date?.slice(0, 10) ?? '')
+
+// The story is edited raw, with {name}/{age} placeholders visible — the public site
+// fills them in. Until the family writes one, start from the built-in default.
+const raw = { name: '{name}', age: '{age}' }
+const storyRaw = computed<string>(
+  () => child.value.story
+    ?? [t('about.story1', raw), t('about.story2', raw), t('about.story3', raw)].join('\n\n'),
+)
+
+function saveBirthDate(e: Event) {
+  const value = (e.target as HTMLInputElement).value
+  patchBeneficiary({ birth_date: value || null })
+}
+const today = new Date().toISOString().slice(0, 10)
 const { mutate: updateMilestone } = useUpdateMilestone()
 const { mutate: createMilestone, isPending: creating } = useCreateMilestone()
 const { mutate: deleteMilestone } = useDeleteMilestone()
@@ -62,11 +79,28 @@ function submitMilestone() {
 
     <div style="padding: 14px 18px 0;">
       <FrPh :label="t('about.photoAlt', { name })" :h="200" />
-      <div :style="{ marginTop: '16px', color: c.ink, fontSize: '15.5px', lineHeight: 1.65 }">
-        <p style="margin: 0 0 12px;">{{ t('about.story1', { name }) }}</p>
-        <p style="margin: 0 0 12px;">{{ t('about.story2', { age: child.age }) }}</p>
-        <p style="margin: 0;">{{ t('about.story3') }}</p>
-      </div>
+      <InlineText
+        tag="div"
+        data-testid="about-story"
+        :value="storyRaw"
+        :multiline="true"
+        @save="patchBeneficiary({ story: $event })"
+        :style="{ marginTop: '16px', color: c.ink, fontSize: '15.5px', lineHeight: 1.65, whiteSpace: 'pre-wrap' }"
+      />
+      <p :style="{ margin: '6px 0 0', color: c.inkSoft, fontSize: '12px' }">{{ t('about.storyHint') }}</p>
+
+      <label class="flex items-center gap-2 mt-3 text-xs font-bold" :style="{ color: c.inkSoft }">
+        {{ t('about.birthDate') }}
+        <input
+          type="date"
+          data-testid="about-birth-date"
+          :value="birthDate"
+          :max="today"
+          class="border border-gray-200 rounded-lg px-2 py-1 text-xs font-semibold text-gray-700"
+          @change="saveBirthDate"
+        />
+        <span v-if="birthDate" class="font-normal">{{ t('about.birthDateHint', { age: child.age }) }}</span>
+      </label>
     </div>
 
     <div style="padding: 18px 18px 0;">

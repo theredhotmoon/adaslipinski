@@ -1,6 +1,7 @@
 import type { SiteContent } from './types'
 import type { Locale } from '../i18n/config'
 import { fallback } from './fallback'
+import { resolvePlaceholders } from './placeholders'
 
 // Server-side CMS client. Called from .astro frontmatter with top-level await, so the
 // fetch happens at BUILD time (SSG) and the response is baked into static HTML — the
@@ -18,10 +19,10 @@ export async function fetchSite(lang: Locale): Promise<SiteContent> {
       headers: { Accept: 'application/json' },
     })
     if (!res.ok) throw new Error(`CMS responded ${res.status}`)
-    return (await res.json()) as SiteContent
+    return resolvePlaceholders((await res.json()) as SiteContent, lang)
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err)
     console.warn(`[cms] /cms/site?lang=${lang} unavailable — using bundled fallback (${reason})`)
-    return fallback
+    return resolvePlaceholders(fallback, lang)
   }
 }

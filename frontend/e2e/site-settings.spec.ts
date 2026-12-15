@@ -46,6 +46,25 @@ test.describe.serial('site settings', () => {
     await saveSettings(page)
   })
 
+  test('donation prompt options start off and a toggle persists', async ({ page }) => {
+    await login(page)
+    await openSettings(page)
+
+    const option = page.getByTestId('settings-option-heroDonateButton')
+    // Default after seeding: optional donation CTAs are off.
+    await expect(option).not.toBeChecked()
+
+    await option.click()
+    await saveSettings(page)
+
+    await openSettings(page)
+    await expect(page.getByTestId('settings-option-heroDonateButton')).toBeChecked()
+
+    // Restore.
+    await page.getByTestId('settings-option-heroDonateButton').click()
+    await saveSettings(page)
+  })
+
   test('changing the desktop layout persists across a reload', async ({ page }) => {
     await login(page)
     await openSettings(page)

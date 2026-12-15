@@ -1,7 +1,7 @@
 ---
 import { LOCALES, type Locale } from '../../../i18n/config'
 import { zl } from '../../../i18n/config'
-import { useT } from '../../../i18n/ui'
+import { useT, withOverrides } from '../../../i18n/ui'
 import { fetchSite } from '../../../lib/cms'
 import type { SiteContent, ProgressPost } from '../../../lib/types'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
@@ -22,10 +22,11 @@ export async function getStaticPaths() {
 interface Props { site: SiteContent; post: ProgressPost }
 const lang = Astro.params.lang as Locale
 const { site, post } = Astro.props as Props
-const t = useT(lang)
+const t = withOverrides(useT(lang), site.texts)
 
 const title = `${post.title} | ${site.child.name}`
 const description = post.body.slice(0, 155)
+const photos = post.photos ?? []
 
 const articleJsonLd = {
   '@context': 'https://schema.org',
@@ -55,6 +56,36 @@ const articleJsonLd = {
     {post.imgUrl && <CmsImage class="img" src={post.imgUrl} alt={post.img} loading="eager" />}
     <p class="body">{post.body}</p>
     {post.amount != null && <p class="amount">{zl(post.amount)}</p>}
+
+    {post.videoId && (
+      <div class="video">
+        <!-- youtube-nocookie: no tracking cookies until the visitor presses play. -->
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${post.videoId}`}
+          title={post.title}
+          loading="lazy"
+          allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin"
+        ></iframe>
+      </div>
+    )}
+
+    {photos.length > 0 && (
+      <div class="photos" data-post-photos>
+        {photos.map((ph) => (
+          <a href={ph.url} target="_blank" rel="noopener">
+            <CmsImage
+              class="photo"
+              src={ph.url}
+              alt={ph.alt || post.title}
+              widths={[200, 400, 768]}
+              sizes="(min-width: 460px) 220px, 45vw"
+            />
+          </a>
+        ))}
+      </div>
+    )}
   </article>
 </BaseLayout>
 
@@ -68,4 +99,9 @@ const articleJsonLd = {
   .img { width: 100%; border-radius: 20px; margin-bottom: 18px; aspect-ratio: 16 / 9; object-fit: cover; }
   .body { margin: 0; font-size: 16px; line-height: 1.65; color: var(--color-fr-ink); }
   .amount { margin: 18px 0 0; font-weight: 800; font-size: 16px; color: var(--color-fr-primary); }
+  .video { margin-top: 22px; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: var(--color-fr-surface-alt); }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .photos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 22px; }
+  /* The <img> comes from CmsImage, outside this page's style scope → :global. */
+  .photos :global(img) { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 14px; display: block; }
 </style>
