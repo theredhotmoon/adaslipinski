@@ -24,7 +24,8 @@ class SiteContentController extends Controller
                 'name'           => $beneficiary->name,
                 'fullName'       => $beneficiary->full_name,
                 'age'            => $beneficiary->currentAge(),
-                'birthDate'      => $beneficiary->birth_date?->toDateString(),
+                // The exact birth date is personal data: only the computed age is
+                // public. Admins read the date from GET /admin/beneficiary.
                 // Family-written story; `{name}` / `{age}` placeholders are filled in
                 // by the site. Null → the site shows its default i18n story.
                 'story'          => $beneficiary->story,

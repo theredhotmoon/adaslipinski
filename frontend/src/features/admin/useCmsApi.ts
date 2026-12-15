@@ -93,9 +93,24 @@ export const useUploadMedia = () =>
   })
 
 // ── Beneficiary ───────────────────────────────────────────────────────────────
-export const useUpdateBeneficiary = () =>
-  useInvalidating((data: Record<string, unknown>) =>
-    api.patch('/admin/beneficiary', data))
+export const useUpdateBeneficiary = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Record<string, unknown>) => api.patch('/admin/beneficiary', data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QK })
+      qc.invalidateQueries({ queryKey: ['admin-beneficiary'] })
+    },
+  })
+}
+
+/** Admin-only beneficiary fields that aren't public (e.g. the exact birth date). */
+export const useAdminBeneficiary = () =>
+  useQuery({
+    queryKey: ['admin-beneficiary'],
+    queryFn: () =>
+      api.get<{ birth_date: string | null }>('/admin/beneficiary').then((r) => r.data),
+  })
 
 // ── Foundation ────────────────────────────────────────────────────────────────
 export const useUpdateFoundation = () =>

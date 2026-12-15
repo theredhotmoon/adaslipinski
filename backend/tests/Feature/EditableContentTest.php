@@ -38,7 +38,18 @@ class EditableContentTest extends TestCase
         $this->getJson('/api/cms/site')
             ->assertOk()
             ->assertJsonPath('child.age', 4) // turns 5 tomorrow
-            ->assertJsonPath('child.birthDate', '2021-12-16');
+            ->assertJsonMissingPath('child.birthDate');
+    }
+
+    public function test_birth_date_is_only_exposed_to_admins(): void
+    {
+        $this->beneficiary(['birth_date' => '2021-12-16']);
+
+        $this->assertStringNotContainsString('2021-12-16', $this->getJson('/api/cms/site')->getContent());
+        $this->getJson('/api/admin/beneficiary')->assertUnauthorized();
+
+        Passport::actingAs(User::factory()->create());
+        $this->getJson('/api/admin/beneficiary')->assertOk()->assertJsonPath('birth_date', '2021-12-16');
     }
 
     public function test_stored_age_is_the_fallback_without_a_birth_date(): void

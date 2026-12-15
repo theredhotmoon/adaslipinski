@@ -79,8 +79,6 @@ export interface SiteContent {
     name: string
     fullName: string
     age: number
-    /** ISO date; when set, `age` is computed from it by the CMS. */
-    birthDate?: string | null
     /** Family-written story (paragraphs split by blank lines); null → i18n default. */
     story?: string | null
     diagnosis: string

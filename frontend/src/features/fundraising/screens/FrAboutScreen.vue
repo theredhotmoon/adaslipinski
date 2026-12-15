@@ -13,7 +13,7 @@ import AdminDelete from '@/features/admin/components/AdminDelete.vue'
 import AdminFormModal from '@/features/admin/components/AdminFormModal.vue'
 import AdminImageUpload from '@/features/admin/components/AdminImageUpload.vue'
 import {
-  useUpdateBeneficiary,
+  useUpdateBeneficiary, useAdminBeneficiary,
   useUpdateMilestone, useCreateMilestone, useDeleteMilestone,
   useUpdateTestimonial, useCreateGalleryImage, useDeleteGalleryImage,
 } from '@/features/admin/useCmsApi'
@@ -36,6 +36,9 @@ const testimonial = computed(() => siteData?.value?.testimonials?.[0])
 const gallery = computed(() => siteData?.value?.gallery ?? [])
 
 const { mutate: patchBeneficiary } = useUpdateBeneficiary()
+// The birth date isn't in the public payload — read it from the admin endpoint.
+const { data: adminChild } = useAdminBeneficiary()
+const birthDate = computed(() => adminChild.value?.birth_date?.slice(0, 10) ?? '')
 
 // The story is edited raw, with {name}/{age} placeholders visible — the public site
 // fills them in. Until the family writes one, start from the built-in default.
@@ -91,12 +94,12 @@ function submitMilestone() {
         <input
           type="date"
           data-testid="about-birth-date"
-          :value="child.birthDate ?? ''"
+          :value="birthDate"
           :max="today"
           class="border border-gray-200 rounded-lg px-2 py-1 text-xs font-semibold text-gray-700"
           @change="saveBirthDate"
         />
-        <span v-if="child.birthDate" class="font-normal">{{ t('about.birthDateHint', { age: child.age }) }}</span>
+        <span v-if="birthDate" class="font-normal">{{ t('about.birthDateHint', { age: child.age }) }}</span>
       </label>
     </div>
 

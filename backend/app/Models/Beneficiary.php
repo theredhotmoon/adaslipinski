@@ -39,7 +39,7 @@ class Beneficiary extends Model {
 
     protected $casts = [
         'recurring_default' => 'boolean', 'age' => 'integer', 'nfz_monthly_pln' => 'integer',
-        'birth_date' => 'date', 'story' => Translatable::class,
+        'birth_date' => 'date:Y-m-d', 'story' => Translatable::class,
         'diagnosis' => Translatable::class, 'diagnosis_plain' => Translatable::class,
         'hero_kicker' => Translatable::class, 'hero_title' => Translatable::class,
         'hero_subtitle' => Translatable::class, 'cta_label' => Translatable::class,
