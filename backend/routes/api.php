@@ -74,5 +74,9 @@ Route::middleware('auth:api')->group(function () {
         // Site settings (active layout + hidden public sections)
         Route::get('/settings', [SettingsController::class, 'show']);
         Route::put('/settings', [SettingsController::class, 'update']);
+
+        // Section-heading overrides (kicker / title / subtitle) for the public site
+        Route::get('/texts', [Admin\TextsController::class, 'show']);
+        Route::put('/texts', [Admin\TextsController::class, 'update']);
     });
 });

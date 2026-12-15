@@ -65,7 +65,7 @@
     "title": "Poznaj Adasia",
     "photoAlt": "Adaś podczas terapii — uśmiech, ruch",
     "story1": "Adaś urodził się z niedotlenieniem. Pierwsze tygodnie spędził na OIOM-ie, a kilka miesięcy później usłyszeliśmy diagnozę, która zmieniła nasze życie.",
-    "story2": "Dziś ma {age} lat, uwielbia bajki o piesku i śmieje się na całe gardło, gdy tata podrzuca go do góry. Ale codzienność to godziny ćwiczeń — bo każdy ruch musi wypracować od zera.",
+    "story2": "Dziś ma {age}, uwielbia bajki o piesku i śmieje się na całe gardło, gdy tata podrzuca go do góry. Ale codzienność to godziny ćwiczeń — bo każdy ruch musi wypracować od zera.",
     "story3": "Wierzymy, że konsekwentna rehabilitacja da mu maksymalną samodzielność. I robimy wszystko, żeby mu ją zapewnić.",
     "diagnosisLabel": "Diagnoza",
     "quote": "„Adaś robi postępy, jakich na początku nikt mu nie wróżył. Regularna terapia ma tu kluczowe znaczenie.”",
@@ -87,7 +87,9 @@
   "budget": {
     "kicker": "Budżet",
     "title": "Na co dokładnie zbieramy",
-    "subtitle": "Konkrety, nie ogólniki. Każda pozycja to realna terapia, którą możesz sfinansować.",
+    "subtitle": "Realne koszty rehabilitacji, terapii, sprzętu i ortez — bez ogólników.",
+    "groups": { "monthly": "Stałe koszty miesięczne", "yearly": "Koszty roczne", "one_off": "Sprzęt i zakupy jednorazowe" },
+    "units": { "monthly": " / mies.", "yearly": " / rok", "one_off": "" },
     "perMonth": "/miesiąc",
     "fund": "Sfinansuj tę pozycję",
     "hundredTitle": "Twoje 100 zł wystarczy na:",
@@ -98,6 +100,8 @@
   "progress": {
     "kicker": "Dziennik",
     "title": "Postępy Adasia",
+    "photos": "Zdjęcia: {count}",
+    "video": "Wideo",
     "subtitle": "Krótkie wpisy z konkretami. Tu widać, że Wasze wsparcie naprawdę działa.",
     "share": "Wyślij dalej",
     "donateMore": "Wpłać dalej",

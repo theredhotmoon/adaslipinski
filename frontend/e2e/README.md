@@ -12,8 +12,11 @@ Feature inventory: `docs/admin-panel.md`. Plan: `docs/admin-panel-e2e-plan.md`.
 | --- | --- | --- |
 | `auth.spec.ts` | 1 | gate redirect, bad creds, login, reload-persists, logout re-gates |
 | `inline-edit.spec.ts` | 2 | inline hero edit persists across reload; `Esc` reverts |
-| `site-settings.spec.ts` | 3 | section-visibility + layout changes persist |
+| `site-settings.spec.ts` | 3 | section-visibility, page-element options + layout changes persist |
 | `faq-crud.spec.ts` | 4 | add → inline edit → delete an FAQ item |
+| `budget-crud.spec.ts` | 4 | add a one-off budget item → change cost type → delete |
+| `section-texts.spec.ts` | 3 | section heading override persists, then cleared |
+| `diary-media.spec.ts` | 4 | add photos + YouTube link to a post, then remove |
 
 All mutating specs **restore what they change**, so they're rerunnable against a dev DB.
 

@@ -1,20 +1,21 @@
 ---
-import type { SiteContent } from '../../lib/types'
+import { galleryImages, type SiteContent } from '../../lib/types'
 import type { Translator } from '../../i18n/ui'
 import CmsImage from '../CmsImage.astro'
 
 interface Props { site: SiteContent; t: Translator }
 const { site, t } = Astro.props
+const images = galleryImages(site)
 ---
 
 <section class="sec" id="gallery">
   <p class="block-title">{t('about.gallery')}</p>
   <div class="grid">
-    {site.gallery.map((g) => (
+    {images.map((g) => (
       <CmsImage
         class="g-img"
         src={g.url}
-        alt={t('about.gallery')}
+        alt={g.alt || t('about.gallery')}
         widths={[200, 400]}
         sizes="(min-width: 460px) 220px, 45vw"
       />

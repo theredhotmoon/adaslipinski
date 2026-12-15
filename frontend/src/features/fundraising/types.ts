@@ -6,7 +6,11 @@ export interface BudgetItemData {
   cost: number
   note: string
   icon: string
+  /** How `cost` recurs. Absent (static fallback) → monthly. */
+  costType?: CostType
 }
+
+export type CostType = 'monthly' | 'yearly' | 'one_off'
 
 export interface ProgressPost {
   id: number
@@ -17,6 +21,10 @@ export interface ProgressPost {
   img: string
   imgUrl?: string
   amount: number | null
+  /** Diary photo gallery, in admin order. */
+  photos?: { id: number; url: string; alt?: string | null }[]
+  /** YouTube video id, when the post has a video. */
+  videoId?: string | null
 }
 
 export interface ExpenseData {
@@ -67,6 +75,10 @@ export interface SiteContent {
     name: string
     fullName: string
     age: number
+    /** ISO date; when set, `age` is computed from it by the CMS. */
+    birthDate?: string | null
+    /** Family-written story ({name}/{age} placeholders); null → i18n default. */
+    story?: string | null
     diagnosis: string
     diagnosisPlain: string
     heroKicker: string
@@ -81,6 +93,7 @@ export interface SiteContent {
     total: number
     nfz: number
     gap: number
+    totals?: { monthly: number; yearly: number; oneOff: number }
     items: BudgetItemData[]
   }
   milestones: MilestoneData[]
@@ -94,6 +107,8 @@ export interface SiteContent {
   testimonials: { id: number; quote: string; authorName: string; authorRole: string; photoUrl?: string }[]
   gallery: { id: number; url: string }[]
   settings: SiteSettings
+  /** Admin overrides of the public site's section headings (by i18n key). */
+  texts?: Record<string, string>
 }
 
 export type LayoutId = 'classic' | 'editorial' | 'dashboard'
@@ -103,4 +118,13 @@ export interface SiteSettings {
   layout: LayoutId
   /** Public sections hidden on the Astro site (SPA still renders everything). */
   hiddenSections: string[]
+  /** Boolean display options for the Astro site (e.g. opt-in donation CTAs). */
+  options: Record<SiteOption, boolean>
 }
+
+export type SiteOption =
+  | 'heroDonateButton'
+  | 'heroPaymentMethods'
+  | 'budgetFundButtons'
+  | 'budgetSummary'
+  | 'expensesSummary'

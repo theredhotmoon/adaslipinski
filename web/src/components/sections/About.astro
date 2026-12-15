@@ -1,19 +1,29 @@
 ---
 import type { SiteContent } from '../../lib/types'
 import type { Translator } from '../../i18n/ui'
+import type { Locale } from '../../i18n/config'
+import { formatAge } from '../../lib/placeholders'
 
-interface Props { site: SiteContent; t: Translator }
-const { site, t } = Astro.props
+interface Props { site: SiteContent; t: Translator; locale: Locale }
+const { site, t, locale } = Astro.props
 const { child } = site
+
+// The family's own story from the CMS (placeholders already filled, paragraphs split
+// on blank lines); until they write one, fall back to the built-in default story.
+const storyParagraphs = child.story?.trim()
+  ? child.story.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+  : [
+      t('about.story1', { name: child.name }),
+      t('about.story2', { name: child.name, age: child.age != null ? formatAge(child.age, locale) : '' }),
+      t('about.story3'),
+    ]
 ---
 
 <section class="sec" id="about">
   <p class="kicker">{t('about.kicker')}</p>
   <h2 class="h2">{t('about.title', { name: child.name })}</h2>
 
-  <p class="story">{t('about.story1', { name: child.name })}</p>
-  <p class="story">{t('about.story2', { name: child.name, age: child.age })}</p>
-  <p class="story">{t('about.story3')}</p>
+  {storyParagraphs.map((p) => <p class="story">{p}</p>)}
 
   <div class="diagnosis">
     <span class="d-label">{t('about.diagnosisLabel')}</span>

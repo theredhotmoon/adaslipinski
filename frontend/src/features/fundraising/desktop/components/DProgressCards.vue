@@ -9,6 +9,7 @@ import AdminAdd from '@/features/admin/components/AdminAdd.vue'
 import AdminDelete from '@/features/admin/components/AdminDelete.vue'
 import AdminFormModal from '@/features/admin/components/AdminFormModal.vue'
 import AdminImageUpload from '@/features/admin/components/AdminImageUpload.vue'
+import AdminPostMedia from '@/features/admin/components/AdminPostMedia.vue'
 import { useUpdateProgress, useCreateProgress, useDeleteProgress } from '@/features/admin/useCmsApi'
 import { dt } from '../desktopTheme'
 import { data as staticData, zl } from '../../data'
@@ -62,6 +63,7 @@ function submitPost() {
           </div>
           <InlineText tag="h3" :value="p.title" @save="updatePost({ id: p.id, title: $event })" :style="{ margin: '11px 0 0', fontFamily: dt.font, fontWeight: 800, fontSize: '18.5px', color: c.ink, lineHeight: 1.25, display: 'block' }" />
           <InlineText tag="p" :value="p.body" :multiline="true" @save="updatePost({ id: p.id, body: $event })" :style="{ margin: '8px 0 0', color: c.inkSoft, fontSize: '14.5px', lineHeight: 1.55, display: 'block' }" />
+          <AdminPostMedia :post="p" />
         </div>
       </article>
     </div>

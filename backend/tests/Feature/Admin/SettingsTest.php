@@ -74,6 +74,77 @@ class SettingsTest extends TestCase
             ->assertJsonPath('hiddenSections', ['about', 'testimonials', 'gallery']);
     }
 
+    public function test_donation_ctas_are_off_by_default(): void
+    {
+        Passport::actingAs(User::factory()->create());
+
+        $this->getJson('/api/admin/settings')
+            ->assertOk()
+            ->assertJsonPath('options', [
+                'heroDonateButton' => false,
+                'heroPaymentMethods' => false,
+                'budgetFundButtons' => false,
+                'budgetSummary' => true,
+                'expensesSummary' => false,
+            ])
+            ->assertJsonPath('availableOptions', [
+                'heroDonateButton', 'heroPaymentMethods', 'budgetFundButtons',
+                'budgetSummary', 'expensesSummary',
+            ]);
+
+        $this->getJson('/api/cms/site')
+            ->assertOk()
+            ->assertJsonPath('settings.options.heroDonateButton', false);
+    }
+
+    public function test_update_merges_options_over_stored_values(): void
+    {
+        Passport::actingAs(User::factory()->create());
+
+        $this->putJson('/api/admin/settings', ['options' => ['heroDonateButton' => true]])
+            ->assertOk()
+            ->assertJsonPath('options.heroDonateButton', true)
+            ->assertJsonPath('options.budgetFundButtons', false);
+
+        // A partial update keeps the other options as they were.
+        $this->putJson('/api/admin/settings', ['options' => ['budgetFundButtons' => true]])
+            ->assertOk()
+            ->assertJsonPath('options.heroDonateButton', true)
+            ->assertJsonPath('options.budgetFundButtons', true);
+
+        $this->getJson('/api/cms/site')
+            ->assertJsonPath('settings.options.heroDonateButton', true)
+            ->assertJsonPath('settings.options.budgetFundButtons', true);
+    }
+
+    public function test_update_rejects_unknown_or_non_boolean_options(): void
+    {
+        Passport::actingAs(User::factory()->create());
+
+        $this->putJson('/api/admin/settings', ['options' => ['nope' => true]])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('options');
+
+        $this->putJson('/api/admin/settings', ['options' => ['heroDonateButton' => 'yes']])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('options.heroDonateButton');
+    }
+
+    public function test_invalid_stored_options_fall_back_to_defaults(): void
+    {
+        \App\Models\SiteConfig::set('site_options', '{"heroDonateButton":"garbage","unknown":true}');
+
+        $this->getJson('/api/cms/site')
+            ->assertOk()
+            ->assertJsonPath('settings.options', [
+                'heroDonateButton' => false,
+                'heroPaymentMethods' => false,
+                'budgetFundButtons' => false,
+                'budgetSummary' => true,
+                'expensesSummary' => false,
+            ]);
+    }
+
     public function test_update_rejects_an_invalid_layout(): void
     {
         Passport::actingAs(User::factory()->create());

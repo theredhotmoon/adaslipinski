@@ -32,6 +32,7 @@ class DatabaseSeeder extends Seeder
         Beneficiary::updateOrCreate(['full_name' => 'Adam Lipiński'], [
             'name'             => 'Adaś',
             'age'              => 5,
+            'birth_date'       => '2021-03-14', // age is computed from this
             'diagnosis'        => $this->t(
                 'mózgowe porażenie dziecięce, postać czterokończynowa (tetraplegia spastyczna)',
                 'cerebral palsy, four-limb form (spastic tetraplegia)',
@@ -40,8 +41,13 @@ class DatabaseSeeder extends Seeder
                 'Adaś nie chodzi i z trudem panuje nad rękami. Każdy ruch wypracowuje godzinami rehabilitacji.',
                 "Adaś can't walk and can barely control his hands. Every movement is won through hours of therapy.",
             ),
+            // {name} / {age} are filled in by the public site, so the story needs no yearly edits.
+            'story'            => $this->t(
+                "Adaś urodził się z niedotlenieniem. Pierwsze tygodnie spędził na OIOM-ie, a kilka miesięcy później usłyszeliśmy diagnozę, która zmieniła nasze życie.\n\nDziś ma {age}, uwielbia bajki o piesku i śmieje się na całe gardło, gdy tata podrzuca go do góry. Ale codzienność to godziny ćwiczeń — bo każdy ruch musi wypracować od zera.\n\nWierzymy, że konsekwentna rehabilitacja da mu maksymalną samodzielność. I robimy wszystko, żeby mu ją zapewnić.",
+                "{name} was born with oxygen deprivation. He spent his first weeks in intensive care, and a few months later we heard the diagnosis that changed our lives.\n\nToday he is {age}, loves cartoons about a puppy and laughs out loud when his dad tosses him in the air. But daily life means hours of exercises — because every movement has to be earned from scratch.\n\nWe believe consistent rehabilitation will give him maximum independence. And we are doing everything to make it happen.",
+            ),
             'hero_kicker'      => $this->t('💛 Razem damy radę', '💛 Together we can do it'),
-            'hero_title'       => $this->t('Adaś, 5 lat. Walczymy o każdy ruch.', 'Adaś, age 5. Fighting for every movement.'),
+            'hero_title'       => $this->t('Adaś, {age}. Walczymy o każdy ruch.', 'Adaś, {age}. Fighting for every movement.'),
             'hero_subtitle'    => $this->t(
                 'Adaś ma mózgowe porażenie dziecięce. Nie chodzi, z trudem panuje nad rękami — ale każdego tygodnia robi maleńkie kroki naprzód. Pomożesz mu zrobić kolejny?',
                 "Adaś has cerebral palsy. He can't walk and can barely control his hands — but every week he takes tiny steps forward. Will you help him take the next one?",
@@ -55,18 +61,18 @@ class DatabaseSeeder extends Seeder
         // ── Budget items ──────────────────────────────────────────────────────
         BudgetItem::query()->delete();
         $budgetItems = [
-            ['fizjo',    $this->t('Fizjoterapia NDT-Bobath', 'NDT-Bobath physiotherapy'), 'body',  $this->t('8× / mies.', '8× / month'),     1600, $this->t('Główna terapia neurorozwojowa — fundament wszystkiego.', 'The core neurodevelopmental therapy — the foundation of everything.'), 0],
-            ['reka',     $this->t('Terapia ręki', 'Hand therapy'),                          'hand',  $this->t('4× / mies.', '4× / month'),      600, $this->t('Chwyt, manipulacja przedmiotami, samodzielność.', 'Grip, handling objects, independence.'),                                  1],
-            ['hipo',     $this->t('Hipoterapia', 'Hippotherapy'),                           'horse', $this->t('4× / mies.', '4× / month'),      480, $this->t('Napięcie mięśniowe, równowaga i mnóstwo radości.', 'Muscle tone, balance and lots of joy.'),                                 2],
-            ['logo',     $this->t('Logopedia', 'Speech therapy'),                           'speak', $this->t('tygodniowo', 'weekly'),          480, $this->t('Połykanie i pierwsze słowa.', 'Swallowing and first words.'),                                                            3],
-            ['botulina', $this->t('Botulina', 'Botox'),                                     'drop',  $this->t('2× / rok', '2× / year'),         600, $this->t('Rozluźnienie spastyczności (koszt rozłożony).', 'Relaxing spasticity (cost spread out).'),                                  4],
-            ['sprzet',   $this->t('Sprzęt ortopedyczny', 'Orthopedic equipment'),          'gear',  $this->t('wymiana co rok', 'replaced yearly'), 400, $this->t('Ortozy, pionizator, fotelik — dziecko rośnie.', 'Orthoses, stander, seat — the child keeps growing.'),                       5],
-            ['turnus',   $this->t('Turnusy rehabilitacyjne', 'Rehabilitation camps'),      'sun',   $this->t('2× / rok', '2× / year'),         800, $this->t('Intensywna terapia poza systemem NFZ.', 'Intensive therapy outside the public health system.'),                          6],
+            ['fizjo',    $this->t('Fizjoterapia NDT-Bobath', 'NDT-Bobath physiotherapy'), 'body',  $this->t('8× / mies.', '8× / month'),     1600, $this->t('Główna terapia neurorozwojowa — fundament wszystkiego.', 'The core neurodevelopmental therapy — the foundation of everything.'), 0, 'monthly'],
+            ['reka',     $this->t('Terapia ręki', 'Hand therapy'),                          'hand',  $this->t('4× / mies.', '4× / month'),      600, $this->t('Chwyt, manipulacja przedmiotami, samodzielność.', 'Grip, handling objects, independence.'),                                  1, 'monthly'],
+            ['hipo',     $this->t('Hipoterapia', 'Hippotherapy'),                           'horse', $this->t('4× / mies.', '4× / month'),      480, $this->t('Napięcie mięśniowe, równowaga i mnóstwo radości.', 'Muscle tone, balance and lots of joy.'),                                 2, 'monthly'],
+            ['logo',     $this->t('Logopedia', 'Speech therapy'),                           'speak', $this->t('tygodniowo', 'weekly'),          480, $this->t('Połykanie i pierwsze słowa.', 'Swallowing and first words.'),                                                            3, 'monthly'],
+            ['botulina', $this->t('Botulina', 'Botox'),                                     'drop',  $this->t('2× / rok', '2× / year'),        7200, $this->t('Rozluźnienie spastyczności.', 'Relaxing spasticity.'),                                                                      4, 'yearly'],
+            ['sprzet',   $this->t('Sprzęt ortopedyczny', 'Orthopedic equipment'),          'gear',  $this->t('gdy Adaś urośnie', 'as Adaś grows'), 4800, $this->t('Ortozy, pionizator, fotelik — dziecko rośnie.', 'Orthoses, stander, seat — the child keeps growing.'),                       5, 'one_off'],
+            ['turnus',   $this->t('Turnusy rehabilitacyjne', 'Rehabilitation camps'),      'sun',   $this->t('2× / rok', '2× / year'),        9600, $this->t('Intensywna terapia poza systemem NFZ.', 'Intensive therapy outside the public health system.'),                          6, 'yearly'],
         ];
-        foreach ($budgetItems as [$slug, $name, $icon, $freq, $cost, $note, $order]) {
+        foreach ($budgetItems as [$slug, $name, $icon, $freq, $cost, $note, $order, $costType]) {
             BudgetItem::create([
                 'slug' => $slug, 'name' => $name, 'icon' => $icon, 'frequency' => $freq,
-                'cost_pln' => $cost, 'note' => $note, 'sort_order' => $order,
+                'cost_pln' => $cost, 'cost_type' => $costType, 'note' => $note, 'sort_order' => $order,
             ]);
         }
 

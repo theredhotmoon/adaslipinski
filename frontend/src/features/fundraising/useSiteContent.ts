@@ -61,7 +61,17 @@ const fallback: SiteContent = {
   amounts:      [...staticData.amounts],
   testimonials: [],
   gallery:      [],
-  settings:     { layout: 'classic', hiddenSections: [] },
+  settings:     {
+    layout: 'classic',
+    hiddenSections: [],
+    options: {
+      heroDonateButton: false,
+      heroPaymentMethods: false,
+      budgetFundButtons: false,
+      budgetSummary: true,
+      expensesSummary: false,
+    },
+  },
 }
 
 export function useSiteContent() {

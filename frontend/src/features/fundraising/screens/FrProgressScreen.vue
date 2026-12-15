@@ -13,6 +13,7 @@ import AdminAdd from '@/features/admin/components/AdminAdd.vue'
 import AdminDelete from '@/features/admin/components/AdminDelete.vue'
 import AdminFormModal from '@/features/admin/components/AdminFormModal.vue'
 import AdminImageUpload from '@/features/admin/components/AdminImageUpload.vue'
+import AdminPostMedia from '@/features/admin/components/AdminPostMedia.vue'
 import { useUpdateProgress, useCreateProgress, useDeleteProgress } from '@/features/admin/useCmsApi'
 import { siteConfig } from '@/config/site'
 import { theme, data as staticData, zl } from '../data'
@@ -65,7 +66,7 @@ function submitPost() {
     </div>
 
     <div style="padding: 16px 18px 0; display: flex; flex-direction: column; gap: 16px;">
-      <FrCard v-for="p in posts" :key="p.id" :pad="0" :style="{ overflow: 'hidden' }">
+      <FrCard v-for="p in posts" :key="p.id" :pad="0" :style="{ overflow: 'hidden' }" data-testid="progress-row">
         <div style="position: relative;">
           <FrPh :label="p.img" :src="p.imgUrl" :h="180" :radius="0" />
           <div style="position: absolute; bottom: 8px; right: 8px;">
@@ -94,6 +95,7 @@ function submitPost() {
             @save="updatePost({ id: p.id, body: $event })"
             :style="{ margin: '7px 0 0', color: c.inkSoft, fontSize: '14px', lineHeight: 1.55, display: 'block' }"
           />
+          <AdminPostMedia :post="p" />
           <div :style="{ marginTop: '14px', display: 'flex', gap: '8px' }">
             <FrBtn variant="soft" size="sm" :style="{ borderRadius: (r * 0.7) + 'px' }">
               <FrIcon name="share" :size="15" :color="c.primary" /> {{ t('progress.share') }}

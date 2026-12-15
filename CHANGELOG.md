@@ -6,7 +6,38 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+Changes requested by the family:
+
+- **Fewer donation prompts on the public site**: only the sticky bottom "Donate" bar is
+  always shown. The hero donate button, the hero payment-methods line and the per-item
+  "Fund this item" buttons are now opt-in **page element options** in Site Settings,
+  off by default. Stored as `options` in `GET|PUT /admin/settings` (partial updates
+  merge) and exposed via `settings.options` on `/cms/site`.
+- **Budget shows real costs**: items have a `cost_type` (`monthly` / `yearly` /
+  `one_off`), the public section groups them (regular therapies, yearly costs, equipment
+  & orthoses) with totals per group, and the "still needed" pitch is gone. The totals
+  card is an option (`budgetSummary`, on by default). Admins can add and delete budget
+  items and change their cost type in the editor; new items need only a name.
+- **Transparency figures are optional**: the expenses section's received / spent / left
+  amounts are behind the `expensesSummary` option (off by default); the ledger stays
+  under the section toggle.
+
 ### Added
+- **Family-editable story and automatic age**: the child's story (`story`, translatable)
+  is edited inline in the admin preview, and `birth_date` replaces yearly `age` edits —
+  `/cms/site` computes `child.age` from it. Hero texts and the story may use `{name}` and
+  `{age}` placeholders (age rendered with correct plurals: "5 lat", "2 lata"). A daily
+  `site:birthday-rebuild` schedule rebuilds the static site on the birthday so the age
+  ticks over (needs the Laravel scheduler running in production).
+- **Section texts editor** (toolbar "T" button): admins override any section's kicker /
+  title / subtitle per language via `GET|PUT /admin/texts`; overrides arrive as `texts`
+  on `/cms/site`, empty fields fall back to the built-in strings.
+- **Diary multimedia**: progress posts can have an ordered photo gallery (several
+  uploads at once) and a YouTube link (`media_ids`, `video_url` on `/admin/progress`;
+  `photos` and `videoId` on `/cms/site`). Post pages embed the video via
+  youtube-nocookie.com and show the photos; the Gallery section also collects all
+  diary photos. Only YouTube links are accepted.
 - **Admin Site Settings** — a settings panel (gear in the admin bar) where admins choose
   the active **desktop layout** (Classic / Editorial / Dashboard) and **hide individual
   public sections** (story, budget, updates, expenses, tax, testimonials, foundation,

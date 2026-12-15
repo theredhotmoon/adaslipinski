@@ -65,7 +65,7 @@
     "title": "Meet {name}",
     "photoAlt": "{name} during therapy — smiling, moving",
     "story1": "{name} was born with oxygen deprivation. He spent his first weeks in intensive care, and a few months later we heard the diagnosis that changed our lives.",
-    "story2": "Today he is {age} years old, loves cartoons about a puppy and laughs out loud when his dad tosses him in the air. But daily life means hours of exercises — because every movement has to be earned from scratch.",
+    "story2": "Today he is {age}, loves cartoons about a puppy and laughs out loud when his dad tosses him in the air. But daily life means hours of exercises — because every movement has to be earned from scratch.",
     "story3": "We believe consistent rehabilitation will give him maximum independence. And we are doing everything to make it happen.",
     "diagnosisLabel": "Diagnosis",
     "quote": "“{name} is making progress no one predicted at the start. Regular therapy is the key here.”",
@@ -87,7 +87,9 @@
   "budget": {
     "kicker": "Budget",
     "title": "Exactly what we're raising for",
-    "subtitle": "Specifics, not generalities. Every item is real therapy you can fund.",
+    "subtitle": "The real costs of rehabilitation, therapy, equipment and orthoses — no generalities.",
+    "groups": { "monthly": "Regular monthly costs", "yearly": "Yearly costs", "one_off": "Equipment & one-off purchases" },
+    "units": { "monthly": " / month", "yearly": " / year", "one_off": "" },
     "perMonth": "/month",
     "fund": "Fund this item",
     "hundredTitle": "Your 100 zł covers:",
@@ -98,6 +100,8 @@
   "progress": {
     "kicker": "Journal",
     "title": "{name}'s progress",
+    "photos": "Photos: {count}",
+    "video": "Video",
     "subtitle": "Short posts with specifics. This is where you see your support really working.",
     "share": "Share",
     "donateMore": "Keep giving",

@@ -15,6 +15,8 @@ class BeneficiaryController extends Controller
             'name'             => 'sometimes|string|max:100',
             'full_name'        => 'sometimes|string|max:150',
             'age'              => 'sometimes|nullable|integer|min:0|max:30',
+            'birth_date'       => 'sometimes|nullable|date|before_or_equal:today',
+            'story'            => 'sometimes|nullable|string|max:5000',
             'diagnosis'        => 'sometimes|nullable|string',
             'diagnosis_plain'  => 'sometimes|nullable|string',
             'hero_kicker'      => 'sometimes|nullable|string|max:200',

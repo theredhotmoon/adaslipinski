@@ -19,6 +19,7 @@ class BudgetItemFactory extends Factory
             'icon'       => 'body',
             'frequency'  => ['pl' => 'tygodniowo', 'en' => 'weekly'],
             'cost_pln'   => fake()->numberBetween(100, 2000),
+            'cost_type'  => 'monthly',
             'note'       => ['pl' => fake()->sentence(), 'en' => fake()->sentence()],
             'sort_order' => fake()->numberBetween(0, 10),
             'active'     => true,
