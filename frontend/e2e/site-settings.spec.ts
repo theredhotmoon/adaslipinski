@@ -70,6 +70,8 @@ test.describe.serial('site settings', () => {
     await openSettings(page)
 
     const layouts = page.locator('[data-testid^="settings-layout-"]')
+    // The buttons render once GET /admin/settings returns; count() doesn't wait.
+    await expect(layouts.first()).toBeVisible()
     const count = await layouts.count()
     expect(count).toBeGreaterThan(1)
 
