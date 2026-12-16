@@ -14,4 +14,4 @@ configMapGenerator:
 images:
 - name: adaslipinski-backend
   newName: ghcr.io/theredhotmoon/adaslipinski-backend
-  newTag: CHANGE_ME
+  newTag: 16d31d4e515ddb20cd57111158836f2a77407377
