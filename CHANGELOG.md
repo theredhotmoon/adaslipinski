@@ -6,6 +6,16 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `php artisan admin:set-password <email>` creates an `ADMIN_EMAILS` account or resets
+  its password (password on stdin or `--from=<file>`; a reset revokes that admin's API
+  tokens). Use it for forgotten passwords, or to take back an account someone else
+  self-registered first: the address is not verified.
+
+### Changed
+- Self-registration (first sign-in with an `ADMIN_EMAILS` address) now needs a password
+  of at least 12 characters.
+
 ### Changed
 Changes requested by the family:
 

@@ -20,8 +20,9 @@ beneficiaries. It pairs a polished, mobile-first donation page with a built-in,
 - **SEO-first public site** — a separate server-rendered **Astro** build (`web/`)
   emits complete HTML with per-locale URLs (`/pl`, `/en`), `hreflang`, `NGO`/`Article`
   JSON-LD, and a sitemap, reusing the interactive UI as zero-JS-by-default Vue islands.
-- **Simple auth** — email-whitelist login (Laravel Passport / JWT). The first
-  login with a whitelisted email auto-creates the account.
+- **Simple auth** — email-whitelist login (Laravel Passport / JWT). The first sign-in
+  with an allowlisted email creates that account (self-registration, password of at
+  least 12 characters); `php artisan admin:set-password <email>` resets a password.
 
 ## 🧭 Architecture
 
@@ -113,13 +114,25 @@ visitors see. See [`web/README.md`](web/README.md) for islands, i18n, and deploy
 
 ### 4. Log in & edit
 Open the `frontend/` SPA, click the admin bar (bottom-right), and log in with an
-email listed in `ADMIN_EMAILS`. Your first login sets that account's password.
+email listed in `ADMIN_EMAILS`. The first sign-in creates your account with the
+password you type (at least 12 characters). The email is not verified, so whoever signs
+in first owns the account: register right after adding an address.
+
+To reset a forgotten password, or to take back an account someone else claimed (the
+password is read from stdin, so it stays out of argv and shell history; a reset signs
+that admin out everywhere):
+
+```bash
+php artisan admin:set-password you@example.com   # type the password, then Ctrl-D
+```
+
+The local seed also creates `admin@example.com` / `password123` for development.
 
 ## ⚙️ Configuration
 
 | Variable                | Where            | Purpose                                              |
 | ----------------------- | ---------------- | ---------------------------------------------------- |
-| `ADMIN_EMAILS`          | backend `.env`   | Comma-separated admin allowlist (auto-creates on 1st login) |
+| `ADMIN_EMAILS`          | backend `.env`   | Comma-separated admin allowlist (self-registers on 1st sign-in) |
 | `FRONTEND_URL`          | backend `.env`   | Frontend origin; default CORS allow-origin           |
 | `CORS_ALLOWED_ORIGINS`  | backend `.env`   | Override CORS origins (comma-separated; `*` for all) |
 | `APP_KEY`               | backend `.env`   | Laravel encryption key (`php artisan key:generate`)  |
