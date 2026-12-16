@@ -27,8 +27,16 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        // First-time login for a whitelisted email: auto-create the account
+        // Self-registration: the first sign-in with an ADMIN_EMAILS address creates the
+        // account with the password typed. The address is not verified, so whoever signs
+        // in first owns it; `php artisan admin:set-password` resets a claimed account.
         if (! $user) {
+            if (mb_strlen($request->password) < 12) {
+                throw ValidationException::withMessages([
+                    'password' => ['Choose a password of at least 12 characters to create your account.'],
+                ]);
+            }
+
             $user = User::create([
                 'name'     => explode('@', $request->email)[0],
                 'email'    => $request->email,
