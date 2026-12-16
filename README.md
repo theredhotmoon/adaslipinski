@@ -159,10 +159,12 @@ external Mikrus MySQL (`mysql.mikr.us`). [`k8s/`](k8s/) holds everything it need
 | `deployment.yaml`, `service.yaml` | One replica, `Recreate`; migrations run when the container starts |
 
 The `deploy-backend` CI job runs on every green push to `main`. It builds
-`ghcr.io/theredhotmoon/adaslipinski-backend:<sha>` and commits the new tag to
-`k8s/kustomization.yaml`. Argo CD (`azieh/homelab`, `k8s/root/adaslipinski.yaml`)
-then rolls it out, and the cluster's Cloudflare Tunnel serves `api.adaslipinski.pl`
-→ `app.adaslipinski:8000`. No GitHub secrets are needed.
+`ghcr.io/theredhotmoon/adaslipinski-backend:<sha>`, then force-pushes the **`deploy`
+branch**: that `main` commit plus one commit pointing `k8s/kustomization.yaml` at the
+new tag (`main` is protected, so the bump can't land there). Never edit `deploy` by
+hand. Argo CD (`azieh/homelab`, `k8s/root/adaslipinski.yaml`) watches `k8s/` on
+`deploy` and rolls it out, and the cluster's Cloudflare Tunnel serves
+`api.adaslipinski.pl` → `app.adaslipinski:8000`. No GitHub secrets are needed.
 
 **Change the admin list:** edit `ADMIN_EMAILS` in `k8s/app.env` and merge; the pod
 restarts with the new list. A new address self-registers on its first sign-in.

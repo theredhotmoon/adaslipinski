@@ -271,13 +271,15 @@ jobs:
   # ── Deploy: API (k3s + Argo CD) ─────────────────────────────────────────────
   # Runs only after the whole suite is green, and only on main (push or manual
   # dispatch). Builds backend/ into ghcr.io/<owner>/adaslipinski-backend:<sha>,
-  # then points k8s/kustomization.yaml at that tag and commits it to main.
-  # Argo CD on the homelab cluster (azieh/homelab, k8s/root/adaslipinski.yaml)
-  # watches k8s/ and rolls the change out. Traffic arrives through the cluster's
-  # Cloudflare Tunnel (api.adaslipinski.pl → Service app:8000).
+  # then force-pushes the `deploy` branch: this main commit plus one commit that
+  # points k8s/kustomization.yaml at that tag. main is protected (required
+  # checks), so the tag bump can't land there; `deploy` is generated, never edit
+  # it. Argo CD on the homelab cluster (azieh/homelab, k8s/root/adaslipinski.yaml)
+  # watches k8s/ on `deploy` and rolls the change out. Traffic arrives through
+  # the cluster's Cloudflare Tunnel (api.adaslipinski.pl → Service app:8000).
   #
   # Needs no secrets: GITHUB_TOKEN pushes the package (public, like the repo) and
-  # the tag bump. Runtime secrets are a SealedSecret in k8s/.
+  # the deploy branch. Runtime secrets are a SealedSecret in k8s/.
 
   deploy-backend:
     name: Deploy API → api.adaslipinski.pl
@@ -285,7 +287,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # the tag bump commit
+      contents: write   # push the deploy branch
       packages: write   # push to GHCR
     concurrency:
       group: deploy-backend
@@ -317,7 +319,7 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
 
-      - name: Point k8s/ at the new image (Argo CD deploys it)
+      - name: Publish the deploy branch (Argo CD deploys it)
         env:
           IMAGE: ${{ steps.img.outputs.name }}
         run: |
@@ -326,9 +328,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "deploy: api ${GITHUB_SHA::7} [skip ci]"
-          # Another commit may have landed on main while the image built.
-          git pull --rebase origin "$GITHUB_REF_NAME"
-          git push origin "HEAD:$GITHUB_REF_NAME"
+          # Concurrency group + cancel-in-progress=false keeps pushes in merge order.
+          git push --force origin "HEAD:refs/heads/deploy"
 
   # ── Deploy: static sites (Cloudflare Workers static assets) ─────────────────
   # Both jobs run only after the whole suite is green, and only on main (a push —
@@ -360,6 +361,8 @@ jobs:
     steps:
       - name: Check Cloudflare is configured
         id: cf
+        # Runs before checkout, so the job's default working-directory doesn't exist yet.
+        working-directory: ${{ github.workspace }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "CLOUDFLARE_API_TOKEN is not set — skipping deploy."
@@ -425,6 +428,8 @@ jobs:
     steps:
       - name: Check Cloudflare is configured
         id: cf
+        # Runs before checkout, so the job's default working-directory doesn't exist yet.
+        working-directory: ${{ github.workspace }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "CLOUDFLARE_API_TOKEN is not set — skipping deploy."
