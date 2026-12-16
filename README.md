@@ -140,8 +140,47 @@ The local seed also creates `admin@example.com` / `password123` for development.
 | `CMS_API_URL`           | web `.env`       | API the Astro site fetches at build time (server-only)   |
 | `PUBLIC_SITE_URL`       | web `.env`       | Canonical public origin (canonical/hreflang/sitemap)     |
 | `DEPLOY_HOOK_URL`       | backend `.env`   | Build hook pinged on CMS **content** change (empty = off; needs a queue worker) |
-| `WEB_DEPLOY_HOOK_URL`   | GitHub secret    | Build hook pinged by CI on **code** push to `main` (empty = skipped) |
+| `CLOUDFLARE_API_TOKEN`  | GitHub secret    | Enables the CI deploys to Cloudflare (empty = deploy jobs skipped) |
+| `CLOUDFLARE_ACCOUNT_ID` | GitHub secret    | Cloudflare account that owns the `adaslipinski.pl` zone  |
+| `CMS_API_URL`           | GitHub variable  | Production API for the `web/` build (deploy fails if unreachable) |
+| `VITE_API_URL`          | GitHub variable  | Production API baked into the admin SPA build            |
 | `TOLGEE_API_KEY`        | shell env        | Tolgee Project API Key for translation sync (optional)   |
+
+### Deploying the API (api.adaslipinski.pl)
+
+The API runs on the homelab k3s cluster, pinned to `mikrus-k3s-srv-1`, and uses the
+external Mikrus MySQL (`mysql.mikr.us`). [`k8s/`](k8s/) holds everything it needs:
+
+| File | What |
+| ---- | ---- |
+| `app.env` | Non-secret env, **including `ADMIN_EMAILS`** (a hashed ConfigMap, so a change rolls the pod) |
+| `sealedsecret-app.yaml` | `APP_KEY` and `DB_PASSWORD` (Sealed Secrets, mounted at `/run/secrets`) |
+| `pvc.yaml` | `storage` (uploaded media) and `passport-keys` (keeps admins signed in across deploys); Argo CD never prunes them |
+| `deployment.yaml`, `service.yaml` | One replica, `Recreate`; migrations run when the container starts |
+
+The `deploy-backend` CI job runs on every green push to `main`. It builds
+`ghcr.io/theredhotmoon/adaslipinski-backend:<sha>` and commits the new tag to
+`k8s/kustomization.yaml`. Argo CD (`azieh/homelab`, `k8s/root/adaslipinski.yaml`)
+then rolls it out, and the cluster's Cloudflare Tunnel serves `api.adaslipinski.pl`
+→ `app.adaslipinski:8000`. No GitHub secrets are needed.
+
+**Change the admin list:** edit `ADMIN_EMAILS` in `k8s/app.env` and merge; the pod
+restarts with the new list. A new address self-registers on its first sign-in.
+
+**Reset an admin's password:**
+
+```bash
+export KUBECONFIG=~/.kube/homelab.yaml
+kubectl -n adaslipinski exec -i deploy/app -- php artisan admin:set-password jan@example.com < pw.txt
+```
+
+**Re-seal a secret** (the certificate is public; the controller holds the private key):
+
+```bash
+kubectl create secret generic app-secrets -n adaslipinski \
+  --from-file=app_key=<file> --from-file=db_password=<file> --dry-run=client -o yaml \
+  | kubeseal --cert k8s/.sealed-secrets-public.pem --format yaml > k8s/sealedsecret-app.yaml
+```
 
 ## 🌍 Translations (Tolgee)
 

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: adaslipinski
+  annotations:
+    # Deleting the namespace would delete the local-path volumes with it.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

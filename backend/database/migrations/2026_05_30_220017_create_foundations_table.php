@@ -19,6 +19,21 @@ return new class extends Migration {
             $table->string('phone')->nullable();
             $table->timestamps();
         });
+
+        // foundation_accounts/_links sort (and so run) before this file, so their
+        // foreign keys are added here — MySQL rejects an FK to a not-yet-created table.
+        foreach (self::CHILD_TABLES as $child) {
+            Schema::table($child, function (Blueprint $table) {
+                $table->foreign('foundation_id')->references('id')->on('foundations')->cascadeOnDelete();
+            });
+        }
     }
-    public function down(): void { Schema::dropIfExists('foundations'); }
+    public function down(): void {
+        foreach (self::CHILD_TABLES as $child) {
+            Schema::table($child, fn (Blueprint $table) => $table->dropForeign(['foundation_id']));
+        }
+        Schema::dropIfExists('foundations');
+    }
+
+    private const CHILD_TABLES = ['foundation_accounts', 'foundation_links'];
 };

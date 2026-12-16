@@ -1,0 +1,15 @@
+// Cloudflare Worker serving the static Astro build (dist/) — no Worker script, assets only.
+// Deployed by the deploy-web job in .github/workflows/ci.yml after the test suite passes.
+{
+  "name": "adaslipinski-web",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+  // custom_domain: Cloudflare creates the DNS record + certificate for the apex itself
+  // (the adaslipinski.pl zone must be in the same Cloudflare account).
+  "routes": [{ "pattern": "adaslipinski.pl", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
