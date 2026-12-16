@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  labels:
+    app: adaslipinski
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate                    # RWO node-local volumes; migrations run on start
+  selector:
+    matchLabels:
+      app: adaslipinski
+  template:
+    metadata:
+      labels:
+        app: adaslipinski
+    spec:
+      # /run/secrets below is read-only, so the default token mount under
+      # /var/run/secrets/kubernetes.io would fail; the app never calls the Kubernetes API.
+      automountServiceAccountToken: false
+      # Its volumes are local-path on Mikrus, and mysql.mikr.us is meant to be
+      # reached from Mikrus.
+      nodeSelector:
+        kubernetes.io/hostname: mikrus-k3s-srv-1
+      containers:
+        - name: app
+          image: adaslipinski-backend   # replaced by kustomize `images:`
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: app-env
+          volumeMounts:
+            - name: storage
+              mountPath: /var/www/storage
+            - name: passport-keys
+              mountPath: /var/www/passport-keys
+            - name: secrets               # entrypoint.sh exports /run/secrets/{app_key,db_password}
+              mountPath: /run/secrets
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 90       # migrations retry for up to ~1 minute on start
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 384Mi
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: storage
+        - name: passport-keys
+          persistentVolumeClaim:
+            claimName: passport-keys
+        - name: secrets
+          secret:
+            secretName: app-secrets

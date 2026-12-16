@@ -1,5 +1,5 @@
 # ── Root .gitignore (frontend/ and backend/ have their own as well) ──────────
-
+.env
 # Dependencies / build caches that may leak into the repo root
 /node_modules
 # orphaned root lockfile — the real one lives in frontend/

@@ -14,17 +14,23 @@ RUN apk add --no-cache \
 
 # Install PHP extensions
 # sodium is a shared module in official PHP images — install it, then enable it
-RUN docker-php-ext-install pdo_sqlite mbstring zip sodium
+RUN docker-php-ext-install pdo_sqlite pdo_mysql mbstring zip sodium
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www
 
+# Install production dependencies in their own layer so it stays cached until
+# composer.json/lock change. Scripts need artisan (not copied yet) — skip them.
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-progress \
+    --no-scripts --no-autoloader
+
 COPY . .
 
-# Regenerate autoloader without running artisan hooks (no .env at build time)
-RUN composer dump-autoload --optimize --no-interaction --no-scripts
+# Generate the autoloader without running artisan hooks (no .env at build time)
+RUN composer dump-autoload --optimize --no-dev --no-interaction --no-scripts
 
 # Create required directories and set permissions.
 # passport-keys lives outside the bind-mounted storage so its key files keep

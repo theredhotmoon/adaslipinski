@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, master]
   pull_request:
+  # Manual run on main = re-test + redeploy (e.g. to publish CMS content changes).
+  workflow_dispatch:
 
 jobs:
   backend:
@@ -21,6 +23,54 @@ jobs:
           # 8.4 to match the Dockerfile + composer.lock (some deps require ~8.4)
           php-version: '8.4'
           extensions: sqlite3, pdo_sqlite, mbstring, fileinfo, openssl
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan passport:keys --no-interaction
+
+      - name: Run tests
+        run: php vendor/bin/phpunit
+
+  # Same suite against MySQL, which production runs on. SQLite is lenient about
+  # things MySQL rejects (VARCHAR length, FKs to not-yet-created tables).
+  backend-mysql:
+    name: Backend (PHPUnit on MySQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: testing
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -uroot -proot --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      # Real env vars win over phpunit.xml's <env> defaults (no force="true").
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, fileinfo, openssl
           coverage: none
 
       - name: Install dependencies
@@ -218,30 +268,204 @@ jobs:
         working-directory: frontend
         run: npm run test:e2e
 
-  deploy-web:
-    name: Deploy public site (trigger build hook)
-    # Only after the whole suite is green, and only for pushes to the default
-    # branch (a squash-merge lands here) — never on pull requests.
-    needs: [backend, frontend, web, web-cms-e2e, frontend-e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  # ── Deploy: API (k3s + Argo CD) ─────────────────────────────────────────────
+  # Runs only after the whole suite is green, and only on main (push or manual
+  # dispatch). Builds backend/ into ghcr.io/<owner>/adaslipinski-backend:<sha>,
+  # then points k8s/kustomization.yaml at that tag and commits it to main.
+  # Argo CD on the homelab cluster (azieh/homelab, k8s/root/adaslipinski.yaml)
+  # watches k8s/ and rolls the change out. Traffic arrives through the cluster's
+  # Cloudflare Tunnel (api.adaslipinski.pl → Service app:8000).
+  #
+  # Needs no secrets: GITHUB_TOKEN pushes the package (public, like the repo) and
+  # the tag bump. Runtime secrets are a SealedSecret in k8s/.
+
+  deploy-backend:
+    name: Deploy API → api.adaslipinski.pl
+    needs: [backend, backend-mysql, frontend, web, web-cms-e2e, frontend-e2e]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the tag bump commit
+      packages: write   # push to GHCR
+    concurrency:
+      group: deploy-backend
+      cancel-in-progress: false   # never abort half-way through a tag bump
     steps:
-      # Pings the host's build hook so a *code* change to web/ redeploys the static
-      # site. (The Laravel DEPLOY_HOOK_URL handles *content* changes; both can point
-      # at the same hook.) No-op until the WEB_DEPLOY_HOOK_URL secret is set, so this
-      # is safe before a host exists.
-      - name: Trigger deploy hook
+      - uses: actions/checkout@v5
+
+      - name: Image name (GHCR needs it lower-case)
+        id: img
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/adaslipinski-backend" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.img.outputs.name }}:${{ github.sha }}
+          # Links the package to this repo, so it inherits the repo's visibility.
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - name: Point k8s/ at the new image (Argo CD deploys it)
         env:
-          HOOK_URL: ${{ secrets.WEB_DEPLOY_HOOK_URL }}
+          IMAGE: ${{ steps.img.outputs.name }}
         run: |
-          if [ -z "$HOOK_URL" ]; then
-            echo "WEB_DEPLOY_HOOK_URL is not set — skipping deploy (no host configured yet)."
-            exit 0
+          cd k8s
+          kustomize edit set image "adaslipinski-backend=$IMAGE:$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "deploy: api ${GITHUB_SHA::7} [skip ci]"
+          # Another commit may have landed on main while the image built.
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+
+  # ── Deploy: static sites (Cloudflare Workers static assets) ─────────────────
+  # Both jobs run only after the whole suite is green, and only on main (a push —
+  # i.e. a squash-merge — or a manual dispatch); never on pull requests. Each is a
+  # no-op until the CLOUDFLARE_API_TOKEN secret is set, so CI stays green before
+  # Cloudflare is configured. Hosts/names live in <app>/wrangler.jsonc.
+  #
+  # Secrets:   CLOUDFLARE_API_TOKEN (Workers Scripts:Edit + Zone Workers Routes:Edit
+  #            + DNS:Edit on adaslipinski.pl), CLOUDFLARE_ACCOUNT_ID
+  # Variables: CMS_API_URL (web build), VITE_API_URL (admin build) — the production
+  #            API base, e.g. https://api.adaslipinski.pl/api
+
+  deploy-web:
+    name: Deploy public site → adaslipinski.pl
+    # After deploy-backend: the site is built from the live CMS API.
+    needs: [backend, backend-mysql, frontend, web, web-cms-e2e, frontend-e2e, deploy-backend]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-web
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: web
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CMS_API_URL: ${{ vars.CMS_API_URL }}
+      PUBLIC_SITE_URL: https://adaslipinski.pl
+    steps:
+      - name: Check Cloudflare is configured
+        id: cf
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN is not set — skipping deploy."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
-          echo "Triggering public-site rebuild…"
-          code=$(curl -sS -X POST -o /dev/null -w '%{http_code}' "$HOOK_URL")
-          echo "Deploy hook responded with HTTP $code"
-          case "$code" in
-            2*) echo "Deploy triggered." ;;
-            *)  echo "::error::Deploy hook failed (HTTP $code)"; exit 1 ;;
-          esac
+
+      - uses: actions/checkout@v5
+        if: steps.cf.outputs.enabled == 'true'
+
+      - name: Setup Node
+        if: steps.cf.outputs.enabled == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # fetchSite() silently falls back to bundled content when the CMS is unreachable —
+      # fine for CI, wrong for production. Fail the deploy instead of shipping stale copy.
+      - name: Check the production CMS API is reachable
+        if: steps.cf.outputs.enabled == 'true'
+        run: |
+          if [ -z "$CMS_API_URL" ]; then
+            echo "::error::Set the CMS_API_URL repository variable (production API base)."; exit 1
+          fi
+          curl -sSf --retry 3 --retry-delay 5 "$CMS_API_URL/health" >/dev/null \
+            || { echo "::error::CMS API not reachable at $CMS_API_URL"; exit 1; }
+
+      - name: Install dependencies
+        if: steps.cf.outputs.enabled == 'true'
+        run: npm ci
+
+      - name: Build
+        if: steps.cf.outputs.enabled == 'true'
+        run: npm run build
+
+      - name: Deploy to Cloudflare
+        if: steps.cf.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4'
+          workingDirectory: web
+          command: deploy
+
+  deploy-admin:
+    name: Deploy admin SPA → admin.adaslipinski.pl
+    needs: [backend, backend-mysql, frontend, web, web-cms-e2e, frontend-e2e]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-admin
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+    steps:
+      - name: Check Cloudflare is configured
+        id: cf
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN is not set — skipping deploy."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.cf.outputs.enabled == 'true'
+
+      - name: Setup Node
+        if: steps.cf.outputs.enabled == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Without it the bundle would call http://localhost:8000/api in production.
+      - name: Require VITE_API_URL
+        if: steps.cf.outputs.enabled == 'true'
+        run: |
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::error::Set the VITE_API_URL repository variable (production API base)."; exit 1
+          fi
+
+      - name: Install dependencies
+        if: steps.cf.outputs.enabled == 'true'
+        run: npm ci
+
+      - name: Build
+        if: steps.cf.outputs.enabled == 'true'
+        run: npm run build
+
+      - name: Deploy to Cloudflare
+        if: steps.cf.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4'
+          workingDirectory: frontend
+          command: deploy

@@ -22,11 +22,14 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        // Admin user
-        User::firstOrCreate(['email' => 'admin@example.com'], [
-            'name'     => 'Admin',
-            'password' => bcrypt('password123'),
-        ]);
+        // Demo admin for local dev / CI only — production admins come from the
+        // ADMIN_EMAILS allowlist, never from a well-known password.
+        if (! app()->isProduction()) {
+            User::firstOrCreate(['email' => 'admin@example.com'], [
+                'name'     => 'Admin',
+                'password' => bcrypt('password123'),
+            ]);
+        }
 
         // ── Beneficiary ───────────────────────────────────────────────────────
         Beneficiary::updateOrCreate(['full_name' => 'Adam Lipiński'], [

@@ -78,19 +78,20 @@ whose resolver the Vite plugin variant isn't yet compatible with (it throws
 > `DEPLOY_HOOK_URL` to it in the backend `.env` and run `php artisan queue:work`.
 > Until then, ship content by running a build manually.
 
-Built as static `dist/` → deploy to any static host/CDN. Because content is baked at
-build time, there are **two rebuild triggers** — they can point at the same host build
-hook:
+Built as static `dist/` and served by Cloudflare (Workers static assets, config in
+`wrangler.jsonc`) at **https://adaslipinski.pl**. The admin SPA (`frontend/`) is
+deployed the same way to **https://admin.adaslipinski.pl**.
 
-- **Content changes** (Laravel): `App\Jobs\TriggerSiteRebuild` +
-  `App\Observers\CmsContentObserver` (registered in `AppServiceProvider`). Set
-  `DEPLOY_HOOK_URL` in the backend `.env` to a Netlify/Vercel build hook or CI trigger.
-  Empty = disabled. A burst of edits is debounced into one rebuild
-  (`DEPLOY_HOOK_DEBOUNCE`, default 60s). Needs a queue worker (`php artisan queue:work`).
-- **Code changes** (CI): the `deploy-web` job in `.github/workflows/ci.yml` POSTs to the
-  build hook on every push to `main`, after the full test suite passes. Set the
-  `WEB_DEPLOY_HOOK_URL` **GitHub Actions secret** to enable it; until then the job logs
-  a skip and passes. So when you change `web/` code, the merge itself redeploys.
+- **Code changes** (CI): the `deploy-web` / `deploy-admin` jobs in
+  `.github/workflows/ci.yml` build and `wrangler deploy` on every push to `main`, after
+  the full test suite passes. They are skipped until the `CLOUDFLARE_API_TOKEN` secret
+  is set. Also needed: the `CLOUDFLARE_ACCOUNT_ID` secret and the `CMS_API_URL` /
+  `VITE_API_URL` repository variables (production API base). The web deploy fails if
+  `CMS_API_URL` is unreachable, so it never ships the bundled fallback content.
+- **Content changes**: content is baked in at build time, so CMS edits go live on the
+  next deploy. Run the CI workflow manually on `main` (Actions → CI → *Run workflow*).
+  The Laravel hook (`App\Jobs\TriggerSiteRebuild`, `DEPLOY_HOOK_URL`) sends a bare
+  POST with no auth headers, so it can't trigger GitHub Actions yet.
 
 For any route that must be always-fresh instead, add an SSR adapter
 (`@astrojs/node`/`vercel`/`cloudflare`) and put `export const prerender = false` in it.
