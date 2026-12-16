@@ -5,7 +5,7 @@
 - **State**: Pinia (auth store)
 - **Data fetching**: TanStack Vue Query — use `useQuery` for reads, `useMutation` for writes
 - **Icons**: lucide-vue-next
-- **Backend**: Laravel 13, SQLite, Laravel Passport (JWT)
+- **Backend**: Laravel 13, SQLite (dev/tests) / MySQL (production), Laravel Passport (JWT)
 
 ## UI Rules
 - **Always use Tailwind** for layout, spacing, grid, flex, typography utilities
@@ -29,7 +29,8 @@
 ## Testing
 - **Backend** (PHPUnit, SQLite `:memory:`): `cd backend && php vendor/bin/phpunit`
   (NOTE: `php artisan test` is not registered — collision is in `dont-discover`).
-  DB tests use `RefreshDatabase`; token tests use the `Tests\Concerns\SetsUpPassport`
+  CI also runs the suite on MySQL 8.4 (production DB) — SQLite ignores VARCHAR
+  lengths and FK ordering, MySQL doesn't. DB tests use `RefreshDatabase`; token tests use the `Tests\Concerns\SetsUpPassport`
   trait or `Passport::actingAs()`; domain models have factories.
 - **Frontend** (Vitest + jsdom + Vue Test Utils): `cd frontend && npm run test`
   (and `npm run type-check`). Specs are co-located as `*.spec.ts`.

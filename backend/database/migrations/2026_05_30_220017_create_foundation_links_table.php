@@ -7,7 +7,7 @@ return new class extends Migration {
     public function up(): void {
         Schema::create('foundation_links', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('foundation_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('foundation_id'); // FK added in create_foundations_table (it runs after this file)
             $table->string('label');
             $table->string('url');
             $table->unsignedSmallInteger('sort_order')->default(0);

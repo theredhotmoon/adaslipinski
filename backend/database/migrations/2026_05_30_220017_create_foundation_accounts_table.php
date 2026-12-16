@@ -7,7 +7,7 @@ return new class extends Migration {
     public function up(): void {
         Schema::create('foundation_accounts', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('foundation_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('foundation_id'); // FK added in create_foundations_table (it runs after this file)
             $table->string('currency', 3);
             $table->string('iban');
             $table->unsignedSmallInteger('sort_order')->default(0);

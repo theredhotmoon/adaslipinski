@@ -1,0 +1,27 @@
+# local-path volumes live on mikrus-k3s-srv-1 and are deleted with the PVC
+# (reclaimPolicy Delete), so Argo CD must never prune or delete them.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: storage                       # uploaded CMS media, logs, framework cache
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: passport-keys                 # stable keys: a redeploy keeps admins signed in
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Mi

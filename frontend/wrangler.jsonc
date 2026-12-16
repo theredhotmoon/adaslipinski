@@ -1,0 +1,14 @@
+// Cloudflare Worker serving the static admin SPA build (dist/) — no Worker script, assets only.
+// Deployed by the deploy-admin job in .github/workflows/ci.yml after the test suite passes.
+{
+  "name": "adaslipinski-admin",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist",
+    // vue-router uses createWebHistory, so unknown paths must serve index.html.
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "admin.adaslipinski.pl", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
